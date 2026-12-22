@@ -1,0 +1,112 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Overdue Management | Library{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <h2 class="text-white mb-2">Overdue Management</h2>
+
+    <p class="text-secondary mb-4">
+        Monitor overdue books and outstanding fines across the library.
+    </p>
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-4">
+            <div class="card custom-card p-4">
+                <p class="text-secondary">Active Rentals</p>
+                <h2 class="text-info">
+                    {{ total_active_rentals }}
+                </h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card custom-card p-4">
+                <p class="text-secondary">Overdue Rentals</p>
+                <h2 class="text-danger">
+                    {{ total_overdue_rentals }}
+                </h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card custom-card p-4">
+                <p class="text-secondary">Outstanding Fines</p>
+                <h2 class="text-warning">
+                    ₹{{ total_outstanding_fines }}
+                </h2>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card custom-card p-4">
+
+        <h4 class="text-white mb-3">Overdue Books</h4>
+
+        {% if overdue_rentals %}
+
+        <div class="table-responsive">
+
+            <table class="table table-dark table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Borrower</th>
+                        <th>Book</th>
+                        <th>Due Date</th>
+                        <th>Overdue Days</th>
+                        <th>Fine</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for rental in overdue_rentals %}
+
+                    <tr>
+                        <td>{{ rental.user.username }}</td>
+
+                        <td>{{ rental.book.title }}</td>
+
+                        <td>
+                            {{ rental.due_date|date:"d M Y, h:i A" }}
+                        </td>
+
+                        <td class="text-danger">
+                            {{ rental.overdue_days }} days
+                        </td>
+
+                        <td class="text-warning fw-bold">
+                            ₹{{ rental.fine_amount }}
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="text-center py-4">
+            <h5 class="text-success">No Overdue Books!</h5>
+            <p class="text-secondary">
+                All borrowed books are within their rental period.
+            </p>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

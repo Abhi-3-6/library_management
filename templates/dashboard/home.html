@@ -1,0 +1,235 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Library Management{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <!-- Welcome banner -->
+    <div class="p-4 rounded-4 mb-4"
+         style="background: linear-gradient(135deg, #25234a, #493477);">
+
+        <h2 class="text-white">
+            Welcome back, {{ user.username }}! 👋
+        </h2>
+
+        <p class="text-light">
+            Your personal library management dashboard.
+        </p>
+
+        <a href="{% url 'book_list' %}" class="btn btn-light">
+            Explore Books
+        </a>
+
+        {% if user.is_staff %}
+            <a href="{% url 'book_add' %}" class="btn btn-warning ms-2">
+                Add New Book
+            </a>
+        {% endif %}
+
+        <a href="{% url 'my_rentals' %}" class="btn btn-outline-light ms-2">
+            My Rentals
+        </a>
+    </div>
+
+    <!-- Book statistics -->
+    <h4 class="text-white mb-3">Library Overview</h4>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Book Titles</h6>
+                <h2 class="text-white">{{ total_books }}</h2>
+                <small class="text-secondary">Different books</small>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Total Copies</h6>
+                <h2 class="text-info">{{ total_copies }}</h2>
+                <small class="text-secondary">Physical book copies</small>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Available Titles</h6>
+                <h2 class="text-success">{{ available_books }}</h2>
+                <small class="text-secondary">Titles with stock</small>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Available Copies</h6>
+                <h2 class="text-warning">{{ available_copies }}</h2>
+                <small class="text-secondary">Ready to rent</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Rental statistics -->
+    <h4 class="text-white mb-3">Rental Overview</h4>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Active Rentals</h6>
+                <h2 class="text-info">{{ active_rental_count }}</h2>
+                <small class="text-secondary">Currently borrowed by you</small>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Returned Books</h6>
+                <h2 class="text-success">{{ returned_rental_count }}</h2>
+                <small class="text-secondary">Successfully returned</small>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card custom-card p-3 h-100">
+                <h6 class="text-secondary">Overdue Rentals</h6>
+                <h2 class="text-danger">{{ overdue_rental_count }}</h2>
+                <small class="text-secondary">Past their due date</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Active rentals -->
+    <div class="card custom-card p-4 mb-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="text-white">My Active Rentals</h4>
+
+            <a href="{% url 'my_rentals' %}" class="btn btn-purple btn-sm">
+                View All
+            </a>
+        </div>
+
+        {% if active_rentals %}
+
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+                            <th>Rented On</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for rental in active_rentals %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'book_detail' rental.book.pk %}"
+                                       class="text-info text-decoration-none">
+                                        {{ rental.book.title }}
+                                    </a>
+                                </td>
+
+                                <td>{{ rental.rented_at|date:"d M Y" }}</td>
+
+                                <td>{{ rental.due_date|date:"d M Y, h:i A" }}</td>
+
+                                <td>
+                                    {% if rental.is_overdue %}
+                                        <span class="badge bg-danger">Overdue</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="text-secondary text-center py-3">
+                You don't have any active rentals.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+    <!-- Recent rental activity -->
+    <div class="card custom-card p-4">
+
+        <h4 class="text-white mb-3">Recent Rental Activity</h4>
+
+        {% if recent_rentals %}
+
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+
+                            {% if user.is_staff %}
+                                <th>Borrower</th>
+                            {% endif %}
+
+                            <th>Rental Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for rental in recent_rentals %}
+                            <tr>
+                                <td>{{ rental.book.title }}</td>
+
+                                {% if user.is_staff %}
+                                    <td>{{ rental.user.username }}</td>
+                                {% endif %}
+
+                                <td>{{ rental.rented_at|date:"d M Y" }}</td>
+
+                                <td>{{ rental.due_date|date:"d M Y" }}</td>
+
+                                <td>
+                                    {% if rental.status == 'returned' %}
+                                        <span class="badge bg-secondary">Returned</span>
+                                    {% elif rental.is_overdue %}
+                                        <span class="badge bg-danger">Overdue</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="text-secondary text-center py-3">
+                No rental activity yet.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

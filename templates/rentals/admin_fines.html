@@ -1,0 +1,128 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h2 class="mb-4">Fine Payment Management</h2>
+
+<!-- Fine Payment Statistics -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Total Fine Records</h6>
+                <h3>{{ total_payments }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Pending Fines</h6>
+                <h3 class="text-warning">{{ pending_count }}</h3>
+                <p>₹{{ pending_amount }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6>Paid Fines</h6>
+                <h3 class="text-success">{{ paid_count }}</h3>
+                <p>₹{{ paid_amount }}</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            {% if payments %}
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Book</th>
+                            <th>Fine Amount</th>
+                            <th>Status</th>
+                            <th>Created At</th>
+                            <th>Payment Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td>{{ payment.rental.user.username }}</td>
+
+                            <td>{{ payment.rental.book.title }}</td>
+
+                            <td>₹{{ payment.amount }}</td>
+
+                            <td>
+                                {% if payment.status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ payment.created_at|date:"d M Y" }}</td>
+
+                            <td>
+                                {% if payment.paid_at %}
+                                    {{ payment.paid_at|date:"d M Y, h:i A" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if payment.status == 'pending' %}
+                                <form method="POST"
+                                      action="{% url 'mark_fine_paid' payment.pk %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-success">
+                                        Mark as Paid
+                                    </button>
+                                </form>
+                                {% else %}
+                                    <span class="text-success">Completed</span>
+                                {% endif %}
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+            {% else %}
+
+                <p class="text-muted mb-0">
+                    No fine payment records found.
+                </p>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,242 @@
+
+{% extends 'base.html' %}
+
+{% block title %}My Rentals | Library Management{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white">My Rentals 📚</h2>
+            <p class="text-secondary">
+                Track your borrowed books and return them on time.
+            </p>
+        </div>
+
+        <a href="{% url 'book_list' %}" class="btn btn-purple">
+            Explore Books
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if rentals %}
+
+        <div class="row g-4">
+
+            {% for rental in rentals %}
+
+                <div class="col-md-6 col-lg-4">
+
+                    <div class="card custom-card p-3 h-100">
+
+                        <h5 class="text-white">
+                            {{ rental.book.title }}
+                        </h5>
+
+                        <p class="text-secondary mb-2">
+                            By {{ rental.book.author }}
+                        </p>
+
+                        <hr>
+
+                        <p>
+                            <strong>Rented On:</strong><br>
+                            {{ rental.rented_at|date:"d M Y, h:i A" }}
+                        </p>
+
+                        <p>
+                            <strong>Due Date:</strong><br>
+                            {{ rental.due_date|date:"d M Y, h:i A" }}
+                        </p>
+
+                        {% if rental.status == 'active' %}
+
+                            <div class="mt-2 mb-3">
+
+                                <strong class="text-white">
+                                    Time Remaining
+                                </strong>
+
+                                <div
+                                    class="text-info fs-5 fw-bold"
+                                    data-countdown
+                                    data-due-date="{{ rental.due_date|date:'c' }}"
+                                    data-status-id="status-{{ rental.pk }}">
+                                    Calculating...
+                                </div>
+
+                            </div>
+
+                            <span
+                                id="status-{{ rental.pk }}"
+                                class="badge {% if rental.is_overdue %}bg-danger{% else %}bg-success{% endif %} mb-3 align-self-start">
+                                {% if rental.is_overdue %}
+                                    Overdue
+                                {% else %}
+                                    Active
+                                {% endif %}
+                            </span>
+
+                            {% if rental.is_overdue %}
+                                <div class="alert alert-danger">
+                                    <strong>Overdue Days:</strong>
+                                    {{ rental.overdue_days }}
+
+                                    <br>
+
+                                    <strong>Current Fine:</strong>
+                                    ₹{{ rental.fine_amount }}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-success">
+                                    No fine. Return before the due date.
+                                </div>
+                            {% endif %}
+
+                            <form method="POST"
+                                  action="{% url 'return_rental' rental.pk %}">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-warning w-100"
+                                        onclick="return confirm('Are you sure you want to return this book?')">
+                                    Return Book
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <span class="badge bg-secondary mb-3 align-self-start">
+                                Returned
+                            </span>
+
+                            <p class="text-secondary">
+                                Returned On:
+                                {{ rental.returned_at|date:"d M Y, h:i A" }}
+                            </p>
+
+                            {% if rental.fine_amount > 0 %}
+
+                                <div class="alert alert-danger">
+                                    <strong>Overdue Days:</strong>
+                                    {{ rental.overdue_days }}
+
+                                    <br>
+
+                                    <strong>Final Fine:</strong>
+                                    ₹{{ rental.fine_amount }}
+                                </div>
+
+                            {% else %}
+
+                                <div class="alert alert-success">
+                                    Returned on time. No fine!
+                                </div>
+
+                            {% endif %}
+
+                        {% endif %}
+
+                        <a href="{% url 'book_detail' rental.book.pk %}"
+                           class="btn btn-outline-light mt-3">
+                            View Book Details
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="card custom-card p-5 text-center">
+
+            <h4 class="text-white">No Rentals Yet</h4>
+
+            <p class="text-secondary">
+                You haven't borrowed any books yet.
+            </p>
+
+            <a href="{% url 'book_list' %}" class="btn btn-purple mx-auto">
+                Browse Books
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+    function updateCountdowns() {
+
+        const countdowns = document.querySelectorAll('[data-countdown]');
+
+        countdowns.forEach(function(element) {
+
+            const dueDate = new Date(element.dataset.dueDate);
+            const now = new Date();
+
+            let difference = dueDate.getTime() - now.getTime();
+
+            const statusElement = document.getElementById(
+                element.dataset.statusId
+            );
+
+            if (difference <= 0) {
+
+                element.textContent = "Rental period expired";
+
+                if (statusElement) {
+                    statusElement.textContent = "Overdue";
+                    statusElement.className =
+                        "badge bg-danger mb-3 align-self-start";
+                }
+
+                return;
+            }
+
+            const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+
+            difference %= (1000 * 60 * 60 * 24);
+
+            const hours = Math.floor(difference / (1000 * 60 * 60));
+
+            difference %= (1000 * 60 * 60);
+
+            const minutes = Math.floor(difference / (1000 * 60));
+
+            difference %= (1000 * 60);
+
+            const seconds = Math.floor(difference / 1000);
+
+            element.textContent =
+                days + "d " +
+                hours + "h " +
+                minutes + "m " +
+                seconds + "s";
+        });
+    }
+
+    updateCountdowns();
+
+    setInterval(updateCountdowns, 1000);
+</script>
+
+{% endblock %}
